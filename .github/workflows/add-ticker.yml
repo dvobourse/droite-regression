@@ -1,0 +1,34 @@
+name: Ajouter une valeur
+on:
+  workflow_dispatch:
+    inputs:
+      ticker:
+        description: "Ticker Yahoo (ex. OVH.PA)"
+        required: true
+      name:
+        description: "Nom affiché"
+        required: true
+permissions:
+  contents: write
+concurrency:
+  group: data-write
+  cancel-in-progress: false
+jobs:
+  add:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install yfinance pandas requests
+      - run: python scripts/add_ticker.py
+        env:
+          TICKER: ${{ inputs.ticker }}
+          NAME: ${{ inputs.name }}
+      - name: Commit
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add data
+          git diff --cached --quiet || (git commit -m "data: ajout ${{ inputs.ticker }}" && git pull --rebase && git push)
